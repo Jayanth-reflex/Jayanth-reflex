@@ -11,15 +11,18 @@ import { join } from 'node:path';
 import { ROOT, esc } from './lib/svg.mjs';
 import { themes } from './lib/theme.mjs';
 import { fetchProfile } from './lib/github.mjs';
+import { fetchModelDownloads } from './lib/huggingface.mjs';
 import { headerCard } from './cards/header.mjs';
 import { impactCard } from './cards/impact.mjs';
 import { stackCard } from './cards/stack.mjs';
 import { activityCard } from './cards/activity.mjs';
 import { ossCard, compact } from './cards/oss.mjs';
 import { projectCard } from './cards/project.mjs';
+import { sponsorCard } from './cards/sponsor.mjs';
 import { projects } from './content.mjs';
 
 const LOGIN = 'Jayanth-reflex';
+const HF_AUTHOR = 'Reflex-jr';
 const CACHE = join(ROOT, 'data/github.json');
 const ASSETS = join(ROOT, 'assets');
 const OSS_DIR = join(ASSETS, 'oss');
@@ -31,7 +34,13 @@ let data;
 if (offline) {
   data = JSON.parse(readFileSync(CACHE, 'utf8'));
 } else {
+  const cached = JSON.parse(readFileSync(CACHE, 'utf8'));
   data = await fetchProfile(LOGIN);
+  // A Hugging Face outage should not block the GitHub cards, so fall back to the last known count.
+  data.modelDownloads = await fetchModelDownloads(HF_AUTHOR).catch((err) => {
+    console.warn(`${err.message}; keeping the cached download count.`);
+    return cached.modelDownloads;
+  });
   writeFileSync(CACHE, JSON.stringify(data, null, 2) + '\n');
 }
 
@@ -49,6 +58,7 @@ for (const t of Object.values(themes)) {
   write(join(ASSETS, `impact-${t.name}.svg`), impactCard(t));
   write(join(ASSETS, `stack-${t.name}.svg`), stackCard(t));
   write(join(ASSETS, `activity-${t.name}.svg`), activityCard(t, data));
+  write(join(ASSETS, `sponsor-${t.name}.svg`), sponsorCard(t, data));
 }
 
 // The 4 most recent PRs, shown landed work first, then open PRs ordered by how widely the project is used.

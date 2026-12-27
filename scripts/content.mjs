@@ -83,3 +83,12 @@ export const projects = [
     chips: ['Swift', 'SwiftUI', 'Core Bluetooth', 'GRDB'],
   },
 ];
+
+// Hero card on github.com/sponsors/Jayanth-reflex. Cost and hours are from amd-hackathon-2026/docs/JOURNEY.md.
+export const sponsor = {
+  headline: ['Open models on one GPU.', 'Tools that stay on your machine.'],
+  stats: [
+    { value: '~$50', label: 'to fine-tune a 35B' },
+    { value: '0', label: 'bytes uploaded by fpr' },
+  ],
+};
