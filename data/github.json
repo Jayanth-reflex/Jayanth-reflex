@@ -1,10 +1,10 @@
 {
   "login": "Jayanth-reflex",
   "totals": {
-    "contributions": 574,
-    "commits": 508,
-    "automatedExcluded": 676,
-    "pullRequests": 33,
+    "contributions": 577,
+    "commits": 510,
+    "automatedExcluded": 678,
+    "pullRequests": 34,
     "issues": 5,
     "reviews": 0,
     "private": 1,
@@ -1469,64 +1469,60 @@
     },
     {
       "date": "2026-12-27",
-      "count": 20
+      "count": 23
+    },
+    {
+      "date": "2026-12-28",
+      "count": 0
     }
   ],
   "languages": [
     {
       "name": "TypeScript",
-      "share": 0.33309329133941573
+      "share": 0.34438613415060054
     },
     {
       "name": "Python",
-      "share": 0.32276232474437594
+      "share": 0.29300735835027364
     },
     {
       "name": "Swift",
-      "share": 0.1637291656808414
+      "share": 0.17415194568021386
     },
     {
       "name": "JavaScript",
-      "share": 0.08799154280740856
+      "share": 0.09425497445270635
     },
     {
       "name": "Java",
-      "share": 0.045625405135438446
+      "share": 0.048529857485949374
     },
     {
       "name": "Kotlin",
-      "share": 0.02967662933927563
+      "share": 0.031565803924878406
     },
     {
       "name": "Shell",
-      "share": 0.012296693557569061
-    },
-    {
-      "name": "C++",
-      "share": 0.00195746152801848
+      "share": 0.011658322338337293
     },
     {
       "name": "Ruby",
-      "share": 0.0014410785069567064
+      "share": 0.0015328156399065716
     },
     {
       "name": "PowerShell",
-      "share": 0.0007126870906931001
-    },
-    {
-      "name": "C",
-      "share": 0.0005682486226169977
+      "share": 0.0007580557989730092
     },
     {
       "name": "Mako",
-      "share": 0.00014547164738995142
+      "share": 0.00015473217816091574
     }
   ],
   "pullRequests": [
     {
       "repo": "BerriAI/litellm",
       "description": "The fastest, litest AI Gateway. Rust core with Python SDK. Call 100+ LLM APIs in OpenAI (or native) format with cost tracking, guardrails, load balancing, and logging [Bedrock, Azure, OpenAI, Anthropic, OpenAI, VertexAI, vLLM, Nvidia NIM]",
-      "stars": 66219,
+      "stars": 66270,
       "owner": "BerriAI",
       "title": "fix(alerting): send one budget alert when concurrent checks hit the same budget event",
       "url": "https://github.com/BerriAI/litellm/pull/45581",
@@ -1540,7 +1536,7 @@
     {
       "repo": "NandhaKishorM/laya",
       "description": "Non-autoregressive System 1 decision engine. Typed choice, score and yes/no decisions over any text in a single forward pass, in 100+ languages, with a router that picks the right checkpoint per request.",
-      "stars": 36547,
+      "stars": 36551,
       "owner": "NandhaKishorM",
       "title": "fix(serve): set TCP_NODELAY on every accepted connection",
       "url": "https://github.com/NandhaKishorM/laya/pull/624",
@@ -1554,7 +1550,7 @@
     {
       "repo": "deepset-ai/haystack",
       "description": "Open-source AI orchestration framework for building context-engineered, production-ready LLM applications. Design modular pipelines and agent workflows with explicit control over retrieval, routing, memory, and generation. Built for scalable agents, RAG, multimodal applications, semantic search, and conversational systems.",
-      "stars": 27333,
+      "stars": 27338,
       "owner": "deepset-ai",
       "title": "fix: keep hyperlink addresses in DOCXToDocument table cells",
       "url": "https://github.com/deepset-ai/haystack/pull/12988",
@@ -1582,7 +1578,7 @@
     {
       "repo": "koala73/worldmonitor",
       "description": "Open-source real-time global intelligence dashboard, REST API, and MCP server — live geopolitics, conflicts, shipping chokepoints, markets, and country risk.",
-      "stars": 96270,
+      "stars": 96310,
       "owner": "koala73",
       "title": "fix(sanctions): pass timeRange filter to sanctions pressure API",
       "url": "https://github.com/koala73/worldmonitor/pull/2455",
