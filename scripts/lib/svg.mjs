@@ -135,3 +135,13 @@ ${body}
 </svg>
 `;
 }
+
+/** One <text> element. */
+export function label(str, x, y, { size = 14, weight = 400, fill, anchor = 'start', tracking = 0, mono = false }) {
+  const extra = (anchor === 'start' ? '' : ` text-anchor="${anchor}"`) + (tracking ? ` letter-spacing="${tracking}"` : '');
+  return `<text class="${mono ? 'm' : 's'}" x="${round(x)}" y="${round(y)}" font-size="${size}" font-weight="${weight}" fill="${fill}"${extra}>${esc(str)}</text>`;
+}
+
+/** The night or morning backdrop shared by every large panel. */
+export const backdrop = (t, W, H) => `<linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient>
+<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="13.5" fill="url(#sky)" stroke="${t.line}"/>`;

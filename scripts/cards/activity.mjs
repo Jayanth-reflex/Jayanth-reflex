@@ -1,85 +1,63 @@
-import { svgDoc, esc, textWidth, round } from '../lib/svg.mjs';
+import { svgDoc, label, backdrop, round } from '../lib/svg.mjs';
 
-// The phone version shows the last 26 weeks so the cells and labels stay readable.
 const LAYOUTS = {
-  desktop: { W: 840, weeks: Infinity, cell: 11, step: 14, gridX: 64, label: 12, statCols: 4 },
-  mobile: { W: 360, weeks: 26, cell: 9, step: 11.2, gridX: 52, label: 12, statCols: 2 },
+  desktop: { W: 840, pad: 36, cols: 4 },
+  mobile: { W: 360, pad: 24, cols: 2 },
 };
-const GRID_Y = 48;
+const TOP = 56;
+const BASE = 186;
 
-/**
- * Five intensity levels on a log scale. Daily counts are heavily skewed and often tied, so
- * quantile cuts collapse; a log scale capped at the 95th percentile keeps the steps visible.
- */
-function levels(days) {
-  const counts = days.map((d) => d.count).filter((c) => c > 0).sort((a, b) => a - b);
-  const cap = counts[Math.floor(0.95 * (counts.length - 1))] || 1;
-  return (c) => (c === 0 ? 0 : Math.max(1, Math.min(5, Math.ceil((5 * Math.log1p(c)) / Math.log1p(cap)))));
-}
-
-/** Contribution calendar for the last year, with totals underneath. */
+/** A year of contributions as one ridgeline, one point per week, with totals underneath. */
 export function activityCard(t, data, size) {
   const L = LAYOUTS[size];
-  const level = levels(data.days);
   const out = [];
-
-  // Pad the first week so rows line up with weekdays (0 = Sunday).
-  const firstDow = new Date(data.days[0].date + 'T00:00:00Z').getUTCDay();
-  const all = data.days.map((d, i) => ({ ...d, col: Math.floor((i + firstDow) / 7), row: (i + firstDow) % 7 }));
-  const skip = Math.max(0, all.at(-1).col + 1 - L.weeks);
-  const cells = all.filter((c) => c.col >= skip).map((c) => ({ ...c, col: c.col - skip }));
-  const cols = cells.at(-1).col + 1;
-  const small = (str, x, y, anchor = 'start') =>
-    out.push(`<text class="s" x="${round(x)}" y="${round(y)}" font-size="${L.label}" fill="${t.muted}" text-anchor="${anchor}">${esc(str)}</text>`);
-
-  // Month labels at the first column of each month, skipping any that would collide with the next one.
-  const months = [];
-  for (const c of cells) {
-    const m = new Date(c.date + 'T00:00:00Z').getUTCMonth();
-    if (c.row === 0 && m !== months.at(-1)?.m) months.push({ m, col: c.col });
-  }
-  months.forEach(({ m, col }, i) => {
-    if ((months[i + 1]?.col ?? cols) - col < 3) return;
-    small(new Date(Date.UTC(2000, m, 1)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }), L.gridX + col * L.step, GRID_Y - 12);
+  const weeks = [];
+  data.days.forEach((d, i) => {
+    weeks[Math.floor(i / 7)] ??= { start: d.date, count: 0 };
+    weeks[Math.floor(i / 7)].count += d.count;
   });
-  for (const [row, label] of [[1, 'Mon'], [3, 'Wed'], [5, 'Fri']]) small(label, 20, GRID_Y + row * L.step + L.cell - 1);
-  for (const c of cells) {
-    out.push(`<rect x="${round(L.gridX + c.col * L.step)}" y="${round(GRID_Y + c.row * L.step)}" width="${L.cell}" height="${L.cell}" rx="2.5" fill="${t.heat[level(c.count)]}"/>`);
+  const peak = Math.max(...weeks.map((w) => w.count));
+  const px = (i) => round(L.pad + (i / (weeks.length - 1)) * (L.W - L.pad * 2));
+  const py = (n) => round(BASE - (n / peak) * (BASE - TOP));
+
+  let lastMonth = -1;
+  let lastX = -99;
+  weeks.forEach((w, i) => {
+    const d = new Date(w.start + 'T00:00:00Z');
+    if (d.getUTCMonth() === lastMonth) return;
+    lastMonth = d.getUTCMonth();
+    if (px(i) - lastX < 52 || px(i) > L.W - L.pad - 24) return;
+    lastX = px(i);
+    out.push(label(d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }), px(i), BASE + 24, { size: 13.5, fill: t.muted }));
+  });
+
+  // Monotone steps between weeks: control points sit level with their own point, so the curve never overshoots.
+  let d = `M${px(0)} ${py(weeks[0].count)}`;
+  for (let i = 1; i < weeks.length; i++) {
+    const m = round((px(i - 1) + px(i)) / 2);
+    d += `C${m} ${py(weeks[i - 1].count)} ${m} ${py(weeks[i].count)} ${px(i)} ${py(weeks[i].count)}`;
   }
+  out.push(`<linearGradient id="under" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${t.accent}" stop-opacity=".38"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></linearGradient>
+<path d="${d}V${BASE}H${L.pad}Z" fill="url(#under)"/><path d="${d}" fill="none" stroke="${t.accent}" stroke-width="2"/>`);
+  const at = weeks.findIndex((w) => w.count === peak);
+  const flip = px(at) > L.W * 0.6;
+  out.push(`<circle cx="${px(at)}" cy="${py(peak)}" r="4.5" fill="${t.accent}"/>`);
+  out.push(label(`${peak} in one week`, px(at) + (flip ? -12 : 12), py(peak) + 5, { size: 15, weight: 600, fill: t.fg, anchor: flip ? 'end' : 'start' }));
 
-  // Legend
-  const ly = GRID_Y + 7 * L.step + 14;
-  const right = L.W - 20;
-  const lx = right - textWidth('more', L.label) - 6 - 6 * L.step;
-  small('less', lx - 6, ly + L.cell, 'end');
-  t.heat.forEach((c, i) => out.push(`<rect x="${round(lx + i * L.step)}" y="${ly}" width="${L.cell}" height="${L.cell}" rx="2.5" fill="${c}"/>`));
-  small('more', right, ly + L.cell, 'end');
-  small(size === 'mobile' ? 'last 26 weeks' : 'last 12 months', 20, ly + L.cell);
-
-  // Totals
   const tot = data.totals;
-  const stats = [
-    [tot.commits, 'commits'],
-    [tot.pullRequests, 'pull requests'],
-    [tot.issues, 'issues opened'],
-    [tot.reposContributedTo, 'upstream repos'],
-  ];
-  const sy = ly + 32;
-  out.push(`<path d="M1 ${sy}H${L.W - 1}" stroke="${t.line}"/>`);
-  stats.forEach(([n, label], i) => {
-    const x = round(20 + ((i % L.statCols) * (L.W - 40)) / L.statCols);
-    const y = sy + 38 + Math.floor(i / L.statCols) * 64;
-    out.push(`<text class="s" x="${x}" y="${y}" font-size="26" font-weight="700" letter-spacing="-.5" fill="${t.fg}">${n.toLocaleString('en-US')}</text>`);
-    small(`${label}, 12 months`.replace(size === 'mobile' ? '' : ', 12 months', ''), x, y + 20);
+  const stats = [[tot.commits, 'commits'], [tot.pullRequests, 'pull requests'], [tot.issues, 'issues opened'], [tot.reposContributedTo, 'upstream repos']];
+  stats.forEach(([n, name], i) => {
+    const x = L.pad + ((i % L.cols) * (L.W - L.pad * 2)) / L.cols;
+    const y = BASE + 74 + Math.floor(i / L.cols) * 66;
+    out.push(label(n.toLocaleString('en-US'), x, y, { size: 30, weight: 700, tracking: -0.7, fill: t.fg }), label(name, x, y + 22, { size: 14, fill: t.muted }));
   });
 
-  const H = round(sy + 38 + (4 / L.statCols - 1) * 64 + 40);
+  const H = BASE + 74 + (4 / L.cols - 1) * 66 + 48;
   return svgDoc({
     width: L.W,
     height: H,
     title: 'GitHub activity over the last 12 months',
-    desc: stats.map(([n, label]) => `${n} ${label}`).join(', ') + `. Excludes ${tot.automatedExcluded} automated commits.`,
-    body: `<rect x=".5" y=".5" width="${L.W - 1}" height="${H - 1}" rx="13.5" fill="none" stroke="${t.line}"/>
-${out.join('\n')}`,
+    desc: stats.map(([n, name]) => `${n} ${name}`).join(', ') + `. Excludes ${tot.automatedExcluded} automated commits.`,
+    body: `${backdrop(t, L.W, H)}\n${out.join('\n')}`,
   });
 }
