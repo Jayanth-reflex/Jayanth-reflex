@@ -129,10 +129,9 @@ export const prose = {
 export const email = 'jayanth.sde.fsd@gmail.com';
 export const buttons = {
   email: { text: 'Email me', icon: 'mail', url: `mailto:${email}`, primary: true, full: true },
-  resume: { text: 'Resume', icon: 'file', url: 'https://jayanth-sde.vercel.app/Jayanth_4YearsExp_GenAI_Engineer_Resume.pdf' },
   linkedin: { text: 'LinkedIn', icon: 'linkedin', url: 'https://linkedin.com/in/jayanth-sde' },
   portfolio: { text: 'Portfolio', icon: 'globe', url: 'https://jayanth-sde.vercel.app' },
-  huggingface: { text: 'Hugging Face', icon: 'model', url: 'https://huggingface.co/Reflex-jr' },
+  huggingface: { text: 'Hugging Face', icon: 'model', url: 'https://huggingface.co/Reflex-jr', full: true },
   demo: { text: 'Try the agent', icon: 'play', url: 'https://swiggy-mcp.vercel.app', full: true },
   models: { text: 'Get the models', icon: 'model', url: 'https://huggingface.co/Reflex-jr', full: true },
   sponsor: { text: 'Sponsor my open source work', icon: 'heart', url: 'https://github.com/sponsors/Jayanth-reflex', full: true },
