@@ -106,6 +106,61 @@ export const contact = {
   text: "Email me. I'm open to senior and staff roles, and I reply within 24 hours.",
 };
 
+// Everything between the cards. **Stars** mark the phrases to read first.
+export const headings = {
+  now: 'Now',
+  impact: 'Impact',
+  work: 'Selected work',
+  path: 'The path',
+  stack: 'Stack',
+  activity: 'Activity',
+  talk: "Let's talk",
+};
+
+export const prose = {
+  now: 'I design governance workflows that observe and evaluate AI agents at scale, including an LLM-as-judge proof of concept that evaluates **10+ agentic workflows**. Outside work I fine-tune open models and send fixes upstream to the tools I use.',
+  impact: "Each bar is what's left of the old number. At scale: **50,000+ concurrent users**, dashboards over **25+ APIs**, **90%+ test coverage**, **35+ engineers trained**.",
+  work: 'Two systems I built end to end, and two fixes merged upstream. **Open any panel for the code.**',
+  upstream: '**Also upstream**',
+  activity: 'Automated data-refresh commits are excluded.',
+  talk: '**LLM engineering, AI platforms or backend infrastructure.** Hyderabad, remote or relocation.',
+};
+
+export const email = 'jayanth.sde.fsd@gmail.com';
+export const buttons = {
+  email: { text: 'Email me', icon: 'mail', url: `mailto:${email}`, primary: true, full: true },
+  resume: { text: 'Resume', icon: 'file', url: 'https://jayanth-sde.vercel.app/Jayanth_4YearsExp_GenAI_Engineer_Resume.pdf' },
+  linkedin: { text: 'LinkedIn', icon: 'linkedin', url: 'https://linkedin.com/in/jayanth-sde' },
+  portfolio: { text: 'Portfolio', icon: 'globe', url: 'https://jayanth-sde.vercel.app' },
+  huggingface: { text: 'Hugging Face', icon: 'model', url: 'https://huggingface.co/Reflex-jr' },
+  demo: { text: 'Try the agent', icon: 'play', url: 'https://swiggy-mcp.vercel.app', full: true },
+  models: { text: 'Get the models', icon: 'model', url: 'https://huggingface.co/Reflex-jr', full: true },
+  sponsor: { text: 'Sponsor my open source work', icon: 'heart', url: 'https://github.com/sponsors/Jayanth-reflex', full: true },
+};
+
+export const moreProjects = [
+  {
+    name: 'domain-flipper-agent',
+    meta: 'Multi-agent',
+    text: 'LangGraph agents read trends, generate and value domain names, check trademarks and availability, then wait for a human to approve. Python, Claude API, FastMCP, Postgres.',
+  },
+  {
+    name: 'file-password-remover',
+    meta: 'Local-first tool',
+    text: 'Strips passwords from PDF, Office, ZIP and 7-Zip files you own, entirely offline, and re-opens every output to verify it. Building it surfaced the py7zr hang above.',
+  },
+  {
+    name: 'global-health-radar',
+    meta: 'Microservices',
+    text: 'A worldwide disease tracker. Spring Boot services behind a JWT gateway, with a transactional outbox, PostGIS and two levels of caching, all on free hosting.',
+  },
+  {
+    name: 'reflex-whoop',
+    meta: 'iOS',
+    text: 'Syncs the WHOOP API and reads live heart rate from the band over read-only Bluetooth. Swift, SwiftUI, Core Bluetooth, GRDB.',
+  },
+];
+
 // Hero card on github.com/sponsors/Jayanth-reflex. Cost and hours are from amd-hackathon-2026/docs/JOURNEY.md.
 export const sponsor = {
   headline: ['Open models on one GPU.', 'Tools that stay on your machine.'],
