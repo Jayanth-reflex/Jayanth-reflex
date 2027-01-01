@@ -1,5 +1,4 @@
-import { svgDoc, esc, textWidth, round } from '../lib/svg.mjs';
-import { compact } from './oss.mjs';
+import { svgDoc, esc, textWidth, round, compact } from '../lib/svg.mjs';
 import { sponsor as copy } from '../content.mjs';
 
 const W = 640;
@@ -18,10 +17,9 @@ export function sponsorCard(t, data) {
   ];
 
   const colW = (W - 48) / stats.length;
-  const colors = t.ramp.slice(1);
   const cells = stats.map((s, i) => {
     const x = round(24 + i * colW);
-    return `<rect x="${x}" y="142" width="28" height="3" rx="1.5" fill="${colors[i]}"/>
+    return `<rect x="${x}" y="142" width="28" height="3" rx="1.5" fill="${t.accent}"/>
   <text class="s" x="${x}" y="182" font-size="32" font-weight="700" letter-spacing="-.6" fill="${t.fg}">${esc(s.value)}</text>
   <text class="s" x="${x}" y="204" font-size="12.5" fill="${t.muted}">${esc(s.label)}</text>`;
   });

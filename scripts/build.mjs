@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Regenerates every card in assets/ and the open source section of README.md.
+// Regenerates every card in assets/ and the generated sections of README.md.
 //
 //   node scripts/build.mjs            fetch fresh data from GitHub, then build
 //   node scripts/build.mjs --offline  build from the cached data/github.json
@@ -8,25 +8,22 @@
 
 import { writeFileSync, readFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, esc } from './lib/svg.mjs';
+import { ROOT, esc, compact } from './lib/svg.mjs';
 import { themes } from './lib/theme.mjs';
 import { fetchProfile } from './lib/github.mjs';
 import { fetchModelDownloads } from './lib/huggingface.mjs';
-import { headerCard } from './cards/header.mjs';
+import { heroCard } from './cards/hero.mjs';
 import { impactCard } from './cards/impact.mjs';
-import { stackCard } from './cards/stack.mjs';
+import { caseCard } from './cards/case.mjs';
 import { activityCard } from './cards/activity.mjs';
-import { ossCard, compact } from './cards/oss.mjs';
-import { projectCard } from './cards/project.mjs';
 import { sponsorCard } from './cards/sponsor.mjs';
-import { projects } from './content.mjs';
+import { cases } from './content.mjs';
 
 const LOGIN = 'Jayanth-reflex';
 const HF_AUTHOR = 'Reflex-jr';
 const CACHE = join(ROOT, 'data/github.json');
 const ASSETS = join(ROOT, 'assets');
-const OSS_DIR = join(ASSETS, 'oss');
-const PROJECTS_DIR = join(ASSETS, 'projects');
+const WORK_DIR = join(ASSETS, 'work');
 const README = join(ROOT, 'README.md');
 
 const offline = process.argv.includes('--offline');
@@ -50,74 +47,64 @@ function write(path, svg) {
   written.push(path.replace(ROOT, ''));
 }
 
-mkdirSync(OSS_DIR, { recursive: true });
-mkdirSync(PROJECTS_DIR, { recursive: true });
+mkdirSync(WORK_DIR, { recursive: true });
 
 for (const t of Object.values(themes)) {
-  write(join(ASSETS, `header-${t.name}.svg`), headerCard(t));
-  write(join(ASSETS, `impact-${t.name}.svg`), impactCard(t));
-  write(join(ASSETS, `stack-${t.name}.svg`), stackCard(t));
-  write(join(ASSETS, `activity-${t.name}.svg`), activityCard(t, data));
+  for (const size of ['desktop', 'mobile']) {
+    write(join(ASSETS, `hero-${size}-${t.name}.svg`), heroCard(t, size));
+    write(join(ASSETS, `impact-${size}-${t.name}.svg`), impactCard(t, size));
+    write(join(ASSETS, `activity-${size}-${t.name}.svg`), activityCard(t, data, size));
+  }
   write(join(ASSETS, `sponsor-${t.name}.svg`), sponsorCard(t, data));
 }
 
-// The 4 most recent PRs, shown landed work first, then open PRs ordered by how widely the project is used.
-const TOP = 4;
-const recent = [...data.pullRequests].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, TOP);
-const prs = recent.sort((a, b) => {
-  if (a.status !== b.status) return a.status === 'merged' ? -1 : 1;
-  if (a.status === 'merged') return b.mergedAt.localeCompare(a.mergedAt);
-  return b.stars - a.stars;
+// Case study cards, two to a row, each linking to its repo or pull request.
+const prId = (pr) => `${pr.repo}#${pr.number}`;
+const resolved = cases.map((c) => {
+  const live = { downloads: compact(data.modelDownloads) };
+  let url = c.url;
+  if (c.pr) {
+    const pr = data.pullRequests.find((p) => prId(p) === c.pr);
+    if (pr?.status !== 'merged') throw new Error(`Featured pull request ${c.pr} is not in the fetched data as merged.`);
+    url = pr.url;
+    live.stars = compact(pr.stars);
+    live.merged = new Date(pr.mergedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  return { ...c, url, result: c.result(live), metric: c.metric(live) };
 });
 
-const slug = (pr) => `${pr.repo.replace('/', '-')}-${pr.number}`.toLowerCase();
 const keep = new Set();
-for (const pr of prs) {
+resolved.forEach((c, i) => {
   for (const t of Object.values(themes)) {
-    const file = `${slug(pr)}-${t.name}.svg`;
+    const file = `${c.slug}-${t.name}.svg`;
     keep.add(file);
-    write(join(OSS_DIR, file), ossCard(t, pr, data.avatars[pr.owner]));
-  }
-}
-for (const file of readdirSync(OSS_DIR)) if (!keep.has(file)) rmSync(join(OSS_DIR, file));
-
-// README: only the blocks between the oss and projects markers are generated.
-// <a><picture> renders as one linked, theme-aware image. The #gh-dark-mode-only fragments no longer
-// hide the other variant, so they showed every card twice.
-const picture = (pr) => {
-  const alt = esc(`${pr.status === 'merged' ? 'Merged' : 'In review'}: ${pr.title} (${pr.repo}, ${compact(pr.stars)} stars)`);
-  const src = `assets/oss/${slug(pr)}`;
-  return `<a href="${pr.url}"><picture><source media="(prefers-color-scheme: dark)" srcset="${src}-dark.svg"><img alt="${alt}" src="${src}-light.svg" width="400"></picture></a>`;
-};
-const merged = prs.filter((p) => p.status === 'merged').length;
-const summary = `Top ${prs.length} of my most recent upstream pull requests · ${merged} merged, ${prs.length - merged} in review · cards refresh daily from the GitHub API`;
-const block = `<!-- oss:start -->
-<p>
-${prs.map(picture).join('\n')}
-</p>
-<sub>${summary}</sub>
-<!-- oss:end -->`;
-
-// Project cards, two to a row, each linking to its repo.
-const projectKeep = new Set();
-projects.forEach((p, i) => {
-  for (const t of Object.values(themes)) {
-    const file = `${p.repo.toLowerCase()}-${t.name}.svg`;
-    projectKeep.add(file);
-    write(join(PROJECTS_DIR, file), projectCard(t, p, i));
+    write(join(WORK_DIR, file), caseCard(t, c, i));
   }
 });
-for (const file of readdirSync(PROJECTS_DIR)) if (!projectKeep.has(file)) rmSync(join(PROJECTS_DIR, file));
-const projectPicture = (p) => {
-  const alt = esc(`${p.repo}: ${p.kind}. ${p.hook}`);
-  const src = `assets/projects/${p.repo.toLowerCase()}`;
-  return `<a href="https://github.com/${LOGIN}/${p.repo}"><picture><source media="(prefers-color-scheme: dark)" srcset="${src}-dark.svg"><img alt="${alt}" src="${src}-light.svg" width="400"></picture></a>`;
-};
-const projectsBlock = `<!-- projects:start -->
+for (const file of readdirSync(WORK_DIR)) if (!keep.has(file)) rmSync(join(WORK_DIR, file));
+
+// README: only the blocks between the work and upstream markers are generated.
+const workBlock = `<!-- work:start -->
 <p>
-${projects.map(projectPicture).join('\n')}
+${resolved
+  .map((c) => {
+    const alt = esc(`${c.concept}. ${c.kind}. Challenge: ${c.challenge} Build: ${c.build} Result: ${c.result} ${c.metric.join(' ')}.`);
+    const src = `assets/work/${c.slug}`;
+    return `<a href="${c.url}"><picture><source media="(prefers-color-scheme: dark)" srcset="${src}-dark.svg"><img alt="${alt}" src="${src}-light.svg" width="400"></picture></a>`;
+  })
+  .join('\n')}
 </p>
-<!-- projects:end -->`;
+<!-- work:end -->`;
+
+// The 4 most recent upstream PRs, minus the ones already shown as case studies.
+const featured = new Set(cases.map((c) => c.pr));
+const more = [...data.pullRequests]
+  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  .slice(0, 4)
+  .filter((pr) => !featured.has(prId(pr)));
+const upstreamBlock = `<!-- upstream:start -->
+${more.map((pr) => `- **${pr.repo}** (${compact(pr.stars)} stars, ${pr.status === 'merged' ? 'merged' : 'in review'}): [${pr.title}](${pr.url})`).join('\n')}
+<!-- upstream:end -->`;
 
 const replaceBlock = (text, name, content) => {
   const re = new RegExp(`<!-- ${name}:start -->[\\s\\S]*<!-- ${name}:end -->`);
@@ -125,8 +112,8 @@ const replaceBlock = (text, name, content) => {
   return text.replace(re, content);
 };
 let readme = readFileSync(README, 'utf8');
-readme = replaceBlock(readme, 'oss', block);
-readme = replaceBlock(readme, 'projects', projectsBlock);
+readme = replaceBlock(readme, 'work', workBlock);
+readme = replaceBlock(readme, 'upstream', upstreamBlock);
 writeFileSync(README, readme);
 
-console.log(`Built ${written.length} SVGs from ${offline ? 'cached' : 'live'} data; ${prs.length} upstream PRs in README.`);
+console.log(`Built ${written.length} SVGs from ${offline ? 'cached' : 'live'} data.`);

@@ -18,6 +18,9 @@ export const esc = (s) =>
 
 export const round = (n) => Math.round(n * 100) / 100;
 
+/** 27359 -> 27.4k */
+export const compact = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
+
 /** Rendered width of `str` in px, from glyph advances measured in the browser (see scripts/measure.html). */
 export function textWidth(str, size, { weight = 400, mono = false, tracking = 0 } = {}) {
   const chars = [...String(str)];
@@ -79,8 +82,7 @@ function fontData(file, text) {
   try {
     execFileSync('pyftsubset', [
       file,
-      // Upper-cased too, because the .up class uppercases text in CSS.
-      `--text=${[...new Set(text + text.toUpperCase())].join('')} `,
+      `--text=${[...new Set(text)].join('')} `,
       '--flavor=woff2',
       '--layout-features=kern,liga,calt,tnum',
       '--no-hinting',
@@ -111,13 +113,6 @@ function textContent(body, className) {
 const BASE_CSS = `
 .s{font-family:G,-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
 .m{font-family:GM,ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-variant-ligatures:none}
-.up{text-transform:uppercase;letter-spacing:.08em}
-@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes fade{from{opacity:0}to{opacity:1}}
-@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.rise{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
-.fade{animation:fade .45s ease both}
-.growx{transform-box:fill-box;transform-origin:0 50%;animation:growx .5s cubic-bezier(.3,.7,.2,1) both}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
 /**
@@ -140,6 +135,3 @@ ${body}
 </svg>
 `;
 }
-
-/** Inline animation delay, in seconds. */
-export const delay = (s) => `style="animation-delay:${round(s)}s"`;

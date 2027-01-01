@@ -1,61 +1,44 @@
-import { svgDoc, esc, round, delay, textWidth } from '../lib/svg.mjs';
-import { rampColor } from '../lib/theme.mjs';
-import { impact, impactFootnote } from '../content.mjs';
+import { svgDoc, esc, textWidth, wrap, round } from '../lib/svg.mjs';
+import { impact } from '../content.mjs';
 
-const W = 840;
-const ROW = 60;
-const BAR = { x: 452, w: 250 };
+const LAYOUTS = {
+  desktop: { W: 840, cols: 3, tileH: 148, pad: 24, value: 42, label: 15.5, context: 13 },
+  mobile: { W: 360, cols: 2, tileH: 176, pad: 16, value: 36, label: 15, context: 13 },
+};
 
-/** Results from past roles, drawn like an eval report: each bar starts at the baseline and shrinks to the measured result. */
-export function impactCard(t) {
-  const out = [];
-  const top = 46;
-  const H = top + impact.length * ROW + 58;
-  const keyframes = [];
+/** Results from past roles as one panel of metric tiles, split by hairlines. */
+export function impactCard(t, size) {
+  const L = LAYOUTS[size];
+  const rows = impact.length / L.cols;
+  const H = rows * L.tileH;
+  const tileW = L.W / L.cols;
+  const out = [`<rect x=".5" y=".5" width="${L.W - 1}" height="${H - 1}" rx="13.5" fill="${t.well}" stroke="${t.line}"/>`];
+  for (let c = 1; c < L.cols; c++) out.push(`<path d="M${c * tileW} 1V${H - 1}" stroke="${t.line}"/>`);
+  for (let r = 1; r < rows; r++) out.push(`<path d="M1 ${r * L.tileH}H${L.W - 1}" stroke="${t.line}"/>`);
 
-  out.push(`<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="14" fill="none" stroke="${t.line}"/>`);
-  out.push(`<g class="fade">
-  <text class="m" x="24" y="28" font-size="12" fill="${t.subtle}">measured impact <tspan fill="${t.line}">/</tspan> relative to the baseline</text>
-  <rect x="${W - 236}" y="19" width="22" height="8" rx="2" fill="${t.hair}" stroke="${t.line}"/>
-  <text class="m" x="${W - 206}" y="28" font-size="12" fill="${t.subtle}">before</text>
-  <rect x="${W - 138}" y="19" width="22" height="8" rx="2" fill="${rampColor(t, 0.7)}"/>
-  <text class="m" x="${W - 108}" y="28" font-size="12" fill="${t.subtle}">after</text>
-  <line x1="1" y1="${top}" x2="${W - 1}" y2="${top}" stroke="${t.hair}"/>
-</g>`);
-
-  impact.forEach((row, i) => {
-    const y0 = top + i * ROW;
-    const d = 0.2 + i * 0.12;
-    const after = 1 - row.delta;
-    const color = rampColor(t, (row.delta - 0.3) / 0.6);
-    keyframes.push(`@keyframes k${i}{from{transform:scaleX(1)}to{transform:scaleX(${after})}}.b${i}{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(${after});animation:k${i} 1.1s cubic-bezier(.6,0,.2,1) ${round(d + 0.35)}s both}`);
-    out.push(`<g class="rise" ${delay(d)}>
-  <text class="s" x="24" y="${y0 + 27}" font-size="15.5" font-weight="500" fill="${t.fg}">${esc(row.label)}</text>
-  <text class="m" x="24" y="${y0 + 46}" font-size="11.5" fill="${t.subtle}">${esc(row.context)}</text>
-  <rect x="${BAR.x}" y="${y0 + 24}" width="${BAR.w}" height="12" rx="3" fill="${t.hair}" stroke="${t.line}"/>
-  <rect class="b${i}" x="${BAR.x}" y="${y0 + 24}" width="${BAR.w}" height="12" rx="3" fill="${color}"/>
-  <text class="s" x="${W - 24}" y="${y0 + 38}" font-size="26" font-weight="700" letter-spacing="-0.5" fill="${t.fg}" text-anchor="end">−${Math.round(row.delta * 100)}%</text>
-</g>`);
-    if (i < impact.length - 1) out.push(`<line x1="24" y1="${y0 + ROW}" x2="${W - 24}" y2="${y0 + ROW}" stroke="${t.hair}"/>`);
+  impact.forEach((m, i) => {
+    const x = round((i % L.cols) * tileW + L.pad);
+    let y = Math.floor(i / L.cols) * L.tileH + L.pad + L.value * 0.75;
+    const max = tileW - L.pad * 2 + 8;
+    out.push(`<text class="s" x="${x}" y="${round(y)}" font-size="${L.value}" font-weight="700" letter-spacing="-1" fill="${t.accent}">${esc(m.value)}</text>`);
+    y += 30;
+    for (const line of wrap(m.label, max, L.label, { weight: 600 })) {
+      out.push(`<text class="s" x="${x}" y="${round(y)}" font-size="${L.label}" font-weight="600" fill="${t.fg}">${esc(line)}</text>`);
+      y += 19;
+    }
+    y += 3;
+    for (const line of wrap(m.context, max, L.context)) {
+      if (textWidth(line, L.context) > max) throw new Error(`Impact tile text is too wide: ${line}`);
+      out.push(`<text class="s" x="${x}" y="${round(y)}" font-size="${L.context}" fill="${t.muted}">${esc(line)}</text>`);
+      y += 17;
+    }
   });
 
-  const fy = top + impact.length * ROW;
-  // Shrink the footnote until it fits between the label and the right edge.
-  const footText = impactFootnote.join(' · ');
-  let footSize = 12.5;
-  while (footSize > 10 && textWidth(footText, footSize, { mono: true }) > W - 24 - 112) footSize -= 0.5;
-  out.push(`<g class="fade" ${delay(1.4)}>
-  <line x1="1" y1="${fy}" x2="${W - 1}" y2="${fy}" stroke="${t.hair}"/>
-  <text class="m up" x="24" y="${fy + 33}" font-size="11" fill="${t.subtle}">at scale</text>
-  <text class="m" x="112" y="${fy + 33}" font-size="${footSize}" fill="${t.muted}">${impactFootnote.map(esc).join(` <tspan fill="${t.line}">·</tspan> `)}</text>
-</g>`);
-
   return svgDoc({
-    width: W,
+    width: L.W,
     height: H,
     title: 'Measured impact',
-    desc: impact.map((r) => `${r.label}: ${Math.round(r.delta * 100)}% lower (${r.context}).`).join(' ') + ` At scale: ${impactFootnote.join(', ')}.`,
+    desc: impact.map((m) => `${m.label}: ${m.value} (${m.context}).`).join(' '),
     body: out.join('\n'),
-    css: keyframes.join('\n'),
   });
 }
