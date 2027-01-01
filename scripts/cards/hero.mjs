@@ -97,7 +97,7 @@ export function heroCard(t, size) {
 <g mask="url(#haze)">
 ${ridges.join('\n')}
 </g>
-<circle class="glow" cx="${ex}" cy="${ey}" r="${size === 'desktop' ? 56 : 34}" fill="url(#ember)"/>
+<circle cx="${ex}" cy="${ey}" r="${size === 'desktop' ? 56 : 34}" fill="url(#ember)"/>
 <path class="descent" d="M${steps.map((p) => p.join(' ')).join('L')}" pathLength="1" fill="none" stroke="${t.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="${ex}" cy="${ey}" r="4.5" fill="${t.accent}"/>
 </g>
@@ -105,11 +105,9 @@ ${ridges.join('\n')}
 ${text.join('\n')}
 ${status}
 ${place}`,
-    // The page's only two animations: the descent draws once, then the minimum glows slowly.
+    // One of the page's two animations; the other is the spark in the stack card.
     css: `
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-.descent{stroke-dasharray:1;animation:draw 2.4s cubic-bezier(.3,0,.2,1) .3s both}
-@keyframes breathe{50%{opacity:.45}}
-.glow{animation:breathe 6s ease-in-out infinite}`,
+.descent{stroke-dasharray:1;animation:draw 2.4s cubic-bezier(.3,0,.2,1) .3s both}`,
   });
 }

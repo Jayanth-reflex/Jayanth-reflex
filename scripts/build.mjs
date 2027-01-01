@@ -14,8 +14,11 @@ import { fetchProfile } from './lib/github.mjs';
 import { fetchModelDownloads } from './lib/huggingface.mjs';
 import { heroCard } from './cards/hero.mjs';
 import { impactCard } from './cards/impact.mjs';
-import { caseCard } from './cards/case.mjs';
+import { studyCard } from './cards/study.mjs';
+import { pathCard } from './cards/path.mjs';
+import { stackCard } from './cards/stack.mjs';
 import { activityCard } from './cards/activity.mjs';
+import { contactCard } from './cards/contact.mjs';
 import { sponsorCard } from './cards/sponsor.mjs';
 import { cases } from './content.mjs';
 
@@ -54,11 +57,14 @@ for (const t of Object.values(themes)) {
     write(join(ASSETS, `hero-${size}-${t.name}.svg`), heroCard(t, size));
     write(join(ASSETS, `impact-${size}-${t.name}.svg`), impactCard(t, size));
     write(join(ASSETS, `activity-${size}-${t.name}.svg`), activityCard(t, data, size));
+    write(join(ASSETS, `path-${size}-${t.name}.svg`), pathCard(t, size));
+    write(join(ASSETS, `stack-${size}-${t.name}.svg`), stackCard(t, size));
+    write(join(ASSETS, `contact-${size}-${t.name}.svg`), contactCard(t, size));
   }
   write(join(ASSETS, `sponsor-${t.name}.svg`), sponsorCard(t, data));
 }
 
-// Case study cards, two to a row, each linking to its repo or pull request.
+// Case study panels, each linking to its repo or pull request.
 const prId = (pr) => `${pr.repo}#${pr.number}`;
 const resolved = cases.map((c) => {
   const live = { downloads: compact(data.modelDownloads) };
@@ -70,30 +76,31 @@ const resolved = cases.map((c) => {
     live.stars = compact(pr.stars);
     live.merged = new Date(pr.mergedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   }
-  return { ...c, url, result: c.result(live), metric: c.metric(live) };
+  return { ...c, url, result: c.result(live) };
 });
 
 const keep = new Set();
 resolved.forEach((c, i) => {
   for (const t of Object.values(themes)) {
-    const file = `${c.slug}-${t.name}.svg`;
-    keep.add(file);
-    write(join(WORK_DIR, file), caseCard(t, c, i));
+    for (const size of ['desktop', 'mobile']) {
+      const file = `${c.slug}-${size}-${t.name}.svg`;
+      keep.add(file);
+      write(join(WORK_DIR, file), studyCard(t, c, i, size));
+    }
   }
 });
 for (const file of readdirSync(WORK_DIR)) if (!keep.has(file)) rmSync(join(WORK_DIR, file));
 
 // README: only the blocks between the work and upstream markers are generated.
+const picture = (src, alt) =>
+  `<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="${src}-mobile-dark.svg"><source media="(max-width: 600px)" srcset="${src}-mobile-light.svg"><source media="(prefers-color-scheme: dark)" srcset="${src}-desktop-dark.svg"><img alt="${esc(alt)}" src="${src}-desktop-light.svg" width="100%"></picture>`;
 const workBlock = `<!-- work:start -->
-<p>
 ${resolved
   .map((c) => {
-    const alt = esc(`${c.concept}. ${c.kind}. Challenge: ${c.challenge} Build: ${c.build} Result: ${c.result} ${c.metric.join(' ')}.`);
-    const src = `assets/work/${c.slug}`;
-    return `<a href="${c.url}"><picture><source media="(prefers-color-scheme: dark)" srcset="${src}-dark.svg"><img alt="${alt}" src="${src}-light.svg" width="400"></picture></a>`;
+    const alt = `${c.concept}. ${c.kind}. Challenge: ${c.challenge} Build: ${c.build} Result: ${c.result}`;
+    return `<p><a href="${c.url}">${picture(`assets/work/${c.slug}`, alt)}</a></p>`;
   })
   .join('\n')}
-</p>
 <!-- work:end -->`;
 
 // The 4 most recent upstream PRs, minus the ones already shown as case studies.
